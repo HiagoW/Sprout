@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3f7d3a">
+<title>Sprout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#foco"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28V14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M16 17q-9-1-11-10q9 0 11 10zM16 14q8-1 11-10q-9 0-11 10z" fill="currentColor"/></svg><span id="appName">Sprout</span></a>
+  <nav class="tabs" aria-label="Seções">
+    <a href="#foco" data-tab="foco">Foco</a>
+    <a href="#area" data-tab="area">Área</a>
+    <a href="#album" data-tab="album">Álbum</a>
+    <a href="#loja" data-tab="loja">Loja</a>
+    <a href="#voce" data-tab="voce">Você</a>
+  </nav>
+  <div class="wallet" title="Suas sementes"><svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="11" rx="6" ry="7.5" fill="currentColor"/><path d="M10 4q3-3 6-2" stroke="currentColor" stroke-width="2" fill="none"/></svg><b id="wallet">0</b></div>
+</header>
+
+<main>
+  <!-- FOCO -->
+  <section class="view" id="view-foco">
+    <div class="focus-grid" id="focusGrid">
+      <div class="reader" id="reader" hidden>
+        <div class="reader-bar"><span id="readerName">PDF</span><button class="ghost" id="closePdf" type="button">Fechar PDF</button></div>
+        <iframe id="pdfFrame" title="Leitura"></iframe>
+      </div>
+
+      <div class="focus-col">
+        <div class="scene-band" id="miniScene"></div>
+        <div class="stage-line"><span id="stageName"></span><span class="bar"><i id="stageBar"></i></span><span id="stageNext"></span></div>
+
+        <div class="timer card" id="timerCard">
+          <div class="time" id="time">00:00</div>
+          <div class="chips">
+            <span class="chip combo" id="combo">Combo x1</span>
+            <span class="chip seeds" id="sessionSeeds">+0 sementes</span>
+          </div>
+          <p class="hint" id="timerHint">Escolha uma meta e comece. Saiu da aba por mais de 30 s? O combo zera.</p>
+          <div class="goals" id="goals" role="radiogroup" aria-label="Meta da sessão">
+            <button type="button" data-goal="25">25 min</button>
+            <button type="button" data-goal="45">45 min</button>
+            <button type="button" data-goal="60">60 min</button>
+            <button type="button" data-goal="0">Livre</button>
+          </div>
+          <div class="actions">
+            <button class="primary" id="startBtn" type="button">Começar foco</button>
+            <button class="ghost" id="pauseBtn" type="button" hidden>Pausar</button>
+            <button class="ghost" id="stopBtn" type="button" hidden>Encerrar</button>
+          </div>
+        </div>
+
+        <div class="card reading">
+          <div class="reading-head">
+            <h2>Leitura</h2>
+            <label class="primary button-like"><input type="file" id="pdfInput" accept="application/pdf" hidden>Abrir PDF em tela cheia</label>
+          </div>
+          <p class="hint">O PDF abre em tela cheia. Com o foco ligado, cada página lida por 20 s conta para as conquistas.</p>
+          <ul class="recent" id="recent"></ul>
+        </div>
+
+        <div class="card later">
+          <h2>Pra depois</h2>
+          <p class="hint">Lembrou de algo? Anote e volte ao estudo. Atalho: tecla <kbd>/</kbd></p>
+          <form id="todoForm" class="todo-form">
+            <input id="todoInput" type="text" placeholder="Pesquisar sucessão secundária, pagar a luz…" autocomplete="off" maxlength="140">
+            <button class="primary" type="submit">Anotar</button>
+          </form>
+          <ul class="todos" id="todos"></ul>
+          <button class="ghost small" id="clearDone" type="button" hidden>Limpar concluídos</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ÁREA -->
+  <section class="view" id="view-area" hidden>
+    <div class="scene-hero" id="bigScene"></div>
+    <div class="band-in">
+      <h1 id="areaTitle">Área em restauração</h1>
+      <p class="lead" id="areaLead"></p>
+      <ol class="stages" id="stages"></ol>
+      <h2>Expedições</h2>
+      <p class="hint">Gaste sementes para procurar espécies. Quanto mais cara, maior a chance de raras. Espécies raras só aparecem quando a área tem habitat para elas.</p>
+      <div class="expeditions" id="expeditions"></div>
+    </div>
+  </section>
+
+  <!-- ÁLBUM -->
+  <section class="view" id="view-album" hidden>
+    <div class="band-in">
+      <h1>Álbum do Cerrado</h1>
+      <p class="lead" id="albumLead"></p>
+      <div class="filters" id="albumFilters">
+        <button type="button" data-f="all" class="on">Todas</button>
+        <button type="button" data-f="comum">Comuns</button>
+        <button type="button" data-f="incomum">Incomuns</button>
+        <button type="button" data-f="rara">Raras</button>
+        <button type="button" data-f="lendaria">Lendárias</button>
+      </div>
+      <div class="album" id="albumGrid"></div>
+    </div>
+  </section>
+
+  <!-- LOJA -->
+  <section class="view" id="view-loja" hidden>
+    <div class="shop-grid">
+      <div class="avatar card">
+        <div class="avatar-fig" id="avatar"></div>
+        <div class="swatches"><span>Pele</span><div id="skins"></div></div>
+        <div class="swatches"><span>Camisa</span><div id="shirts"></div></div>
+      </div>
+      <div>
+        <h1>Loja de campo</h1>
+        <p class="hint">Roupas mudam o visual. Equipamentos também ajudam no jogo.</p>
+        <div class="items" id="items"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VOCÊ -->
+  <section class="view" id="view-voce" hidden>
+    <div class="band-in">
+      <h1>Seu foco</h1>
+      <p class="title-line" id="titleLine"></p>
+      <div class="stats" id="stats"></div>
+      <h2>Títulos</h2>
+      <p class="hint">Escolha qual título aparece com seu personagem.</p>
+      <div class="titles" id="titles"></div>
+      <h2>Conquistas <span class="hint" id="achCount"></span></h2>
+      <div class="ach" id="ach"></div>
+      <h2>Últimos 7 dias</h2>
+      <div class="week" id="week"></div>
+      <h2>Sessões recentes</h2>
+      <ul class="history" id="history"></ul>
+
+      <h2>Regras de distração</h2>
+      <form class="settings card" id="settingsForm">
+        <label>Tolerância fora da aba (s) <input type="number" id="setGrace" min="0" max="600" step="5"></label>
+        <label>Perde 25% das sementes da sessão após (min) <input type="number" id="setLoseSome" min="1" max="60"></label>
+        <label>Perde 50% após (min) <input type="number" id="setLoseMore" min="1" max="120"></label>
+        <label class="check"><input type="checkbox" id="setSound"> Som ao bater a meta</label>
+      </form>
+
+      <h2>Backup</h2>
+      <p class="hint">Seus dados ficam só neste navegador. Exporte de vez em quando.</p>
+      <div class="actions">
+        <button class="ghost" id="exportBtn" type="button">Exportar dados</button>
+        <label class="ghost button-like">Importar dados<input type="file" id="importInput" accept="application/json" hidden></label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- MODO LEITURA -->
+<div class="rd" id="rd" hidden>
+  <div class="rd-scroll" id="rdScroll" tabindex="0" aria-label="Páginas do PDF"><div class="rd-pages" id="rdPages"></div></div>
+  <div class="rd-pill" id="rdPill" data-mode="idle">
+    <button type="button" id="rdTimer" class="rd-time"><i class="dot"></i><span id="rdClock">Começar</span></button>
+    <button type="button" id="rdNote" aria-label="Anotar pra depois (tecla /)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+    <button type="button" id="rdMenu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+  <button type="button" class="rd-pageind" id="rdPageInd">1 / 1</button>
+  <form class="rd-float rd-quick" id="rdQuick" hidden>
+    <input id="rdQuickIn" type="text" placeholder="Anotar pra depois e voltar à leitura…" autocomplete="off" maxlength="140">
+    <button class="primary" type="submit">Anotar</button>
+  </form>
+  <form class="rd-float rd-goto" id="rdGoto" hidden>
+    <label for="rdGoIn">Ir para a página</label><input id="rdGoIn" type="number" min="1" inputmode="numeric">
+    <button class="primary" type="submit">Ir</button>
+  </form>
+  <aside class="rd-drawer" id="rdDrawer" hidden aria-label="Controles da leitura">
+    <div class="rd-dhead"><b id="rdName">PDF</b><button type="button" class="ghost small" id="rdCloseDrawer" aria-label="Fechar menu">✕</button></div>
+    <section>
+      <div class="rd-big" id="rdBigClock">25:00</div>
+      <p class="hint"><span id="rdCombo"></span> · <span id="rdSesPages"></span></p>
+      <div class="actions">
+        <button class="primary" id="rdStart" type="button">Começar foco</button>
+        <button class="ghost" id="rdPause" type="button">Pausar</button>
+        <button class="ghost" id="rdStop" type="button">Encerrar foco</button>
+      </div>
+    </section>
+    <section>
+      <b>Progresso do PDF</b>
+      <span class="bar"><i id="rdProgBar"></i></span>
+      <p class="hint" id="rdProgress"></p>
+      <button class="ghost" type="button" data-done>Marcar como concluído</button>
+    </section>
+    <section class="rd-zoom">
+      <b>Zoom</b>
+      <button class="ghost small" id="rdZoomOut" type="button" aria-label="Diminuir">−</button><span id="rdZoom">100%</span><button class="ghost small" id="rdZoomIn" type="button" aria-label="Aumentar">+</button>
+      <button class="ghost small" id="rdFit" type="button">Ajustar à largura</button>
+    </section>
+    <section>
+      <b>Pra depois</b>
+      <ul class="todos" id="rdTodos"></ul>
+    </section>
+    <section class="actions">
+      <label class="ghost button-like">Trocar PDF<input type="file" id="rdSwap" accept="application/pdf" hidden></label>
+      <button class="ghost" id="rdExit" type="button">Sair da leitura</button>
+    </section>
+  </aside>
+</div>
+
+<dialog id="modal"><div id="modalBody"></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/achievements.js"></script>
+<script src="js/store.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/demopdf.js"></script>
+<script src="js/reader.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

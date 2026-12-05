@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Testes do motor</title>
+<style>body{font:15px/1.5 system-ui;margin:24px}li.ok{color:#2a7a2a}li.fail{color:#b00;font-weight:700}</style></head>
+<body>
+<h1>Testes do motor</h1>
+<p id="summary"></p>
+<ul id="out"></ul>
+<script src="../js/data.js"></script>
+<script src="../js/engine.js"></script>
+<script>
+{
+  const E = MA.engine, out = [];
+  const t = (name, cond) => out.push([name, !!cond]);
+  const fx0 = { seeds: 0, rare: 0 };
+  const P = MA.PENALTY_DEFAULT;
+  const MIN = 60000;
+  const run = (s, ms, fx = fx0) => { for (let x = 0; x < ms; x += 1000) E.tick(s, s.lastTick + 1000, fx); };
+
+  // Combo
+  t('combo x1 no início', E.comboFor(0).mult === 1);
+  t('combo x1,2 aos 10 min', E.comboFor(10 * MIN).mult === 1.2);
+  t('combo x2 aos 45 min', E.comboFor(50 * MIN).mult === 2);
+  t('próximo combo após 45 min é nulo', E.nextCombo(46 * MIN) === null);
+
+  // Sementes: 10 min a x1 = 10
+  let s = E.newSession(0, 25);
+  run(s, 10 * MIN);
+  t('10 min rendem 10 sementes', Math.abs(s.seeds - 10) < 0.01);
+  t('focusedMs acumula', s.focusedMs === 10 * MIN);
+
+  // Tick ignora saltos grandes (aba suspensa sem evento)
+  s = E.newSession(0, 0);
+  E.tick(s, 60 * MIN, fx0);
+  t('salto de 60 min conta no máximo 5 s', s.focusedMs === 5000);
+
+  // Meta
+  s = E.newSession(0, 1);
+  let ev; for (let x = 0; x < 61; x++) ev = E.tick(s, s.lastTick + 1000, fx0) || ev;
+  t('meta de 1 min dispara evento goal', ev === 'goal' && s.goalHit);
+
+  // Distração
+  s = E.newSession(0, 0); run(s, 20 * MIN);
+  E.leave(s, s.lastTick); let r = E.comeBack(s, s.lastTick + 10000, P);
+  t('10 s fora: dentro da tolerância, combo mantido', s.comboMs === 20 * MIN && r.lost === 0);
+  E.leave(s, s.lastTick); r = E.comeBack(s, s.lastTick + 60000, P);
+  t('60 s fora: combo zera, sem perda', s.comboMs === 0 && r.lost === 0 && r.comboLost);
+  const before = s.seeds;
+  E.leave(s, s.lastTick); r = E.comeBack(s, s.lastTick + 4 * MIN, P);
+  t('4 min fora: perde 25%', Math.abs(r.lost - before * 0.25) < 0.001);
+  const b2 = s.seeds;
+  E.leave(s, s.lastTick); r = E.comeBack(s, s.lastTick + 11 * MIN, P);
+  t('11 min fora: perde 50%', Math.abs(r.lost - b2 * 0.5) < 0.001);
+  t('distrações registradas (3)', s.distractions.length === 3);
+  E.tick(s, s.lastTick + 1000, fx0);
+  t('tempo fora não conta como foco', s.focusedMs === 20 * MIN + 1000);
+
+  // Pausa
+  s = E.newSession(0, 0); run(s, 15 * MIN); E.togglePause(s, s.lastTick);
+  t('pausa zera combo', s.comboMs === 0 && s.paused);
+  E.leave(s, s.lastTick); t('sair pausado não marca distração', s.awayStart === null);
+
+  // Fechamento
+  s = E.newSession(0, 1); run(s, 2 * MIN);
+  const f1 = E.finish(s, ''), f2 = E.finish(s, 'aprendi sobre sucessão ecológica');
+  t('bônus de meta +10%', Math.abs(f1.goalBonus - s.seeds * 0.1) < 0.001);
+  t('bônus de aprendizado +15%', f2.learnBonus > 0 && f1.learnBonus === 0);
+
+  // Efeitos de itens
+  t('efeitos somam', E.ownedEffects({ owned: ['caderneta', 'gps', 'binoculo'] }).seeds === 15);
+
+  // Sorteio respeita habitat
+  let blocked = 0, okRarity = true;
+  for (let i = 0; i < 500; i++) {
+    const res = E.roll([0, 0, 0, 100], 0, fx0);
+    if (res.species.rarity !== 'comum') okRarity = false;
+    if (res.blocked === 'lendaria') blocked++;
+  }
+  t('estágio 0: lendária rebaixa para comum', okRarity && blocked === 500);
+  const r4 = E.roll([0, 0, 0, 100], 4, fx0);
+  t('estágio 4: lendária liberada', r4.species.rarity === 'lendaria' && !r4.blocked);
+  const counts = { comum: 0, incomum: 0, rara: 0, lendaria: 0 };
+  for (let i = 0; i < 4000; i++) counts[E.roll([40, 40, 17, 3], 5, fx0).species.rarity]++;
+  t(`distribuição aproximada (${JSON.stringify(counts)})`, Math.abs(counts.comum / 4000 - .4) < .05 && Math.abs(counts.rara / 4000 - .17) < .04);
+
+  // Estágios e sequência
+  t('estágio por minutos', E.stageIndex(0) === 0 && E.stageIndex(60) === 1 && E.stageIndex(5000) === 5);
+  const days = {}; const d = new Date();
+  for (let k = 0; k < 3; k++) { const x = new Date(d); x.setDate(d.getDate() - k); days[E.dayKey(x)] = 30; }
+  t('sequência de 3 dias', E.streak(days) === 3);
+  delete days[E.dayKey(d)];
+  t('sequência conta mesmo sem foco hoje ainda', E.streak(days) === 2);
+
+  const fails = out.filter(o => !o[1]).length;
+  document.getElementById('out').innerHTML = out.map(([n, ok]) => `<li class="${ok ? 'ok' : 'fail'}">${ok ? '✓' : '✗'} ${n.replace(/</g, '&lt;')}</li>`).join('');
+  document.getElementById('summary').textContent = fails ? `FALHOU: ${fails} de ${out.length}` : `OK: ${out.length} testes passaram`;
+}
+</script>
+</body>
+</html>
